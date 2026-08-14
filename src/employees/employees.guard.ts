@@ -13,7 +13,19 @@ export class HrActorGuard implements CanActivate {
 
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
     const req = ctx.switchToHttp().getRequest();
-    const actor = await this.db.findEmployee(String(req.body?.actorEmployeeId ?? ''));
+    const body = req.body ?? {};
+    const headers = req.headers ?? {};
+
+    // Prefer LIFF profile: client should send `x-line-user-id` header taken from liff.getProfile().userId
+    const lineUserId = String(headers['x-line-user-id'] ?? headers['x-line-userid'] ?? '');
+    let actor: Employee | null | undefined;
+    if (lineUserId) {
+      actor = await this.db.findEmployeeByLineId(lineUserId);
+    } else {
+      // Fallback: legacy demo field in body
+      actor = await this.db.findEmployee(String(body?.actorEmployeeId ?? ''));
+    }
+
     if (!actor || actor.role !== 'hr' || (actor.status ?? 'ACTIVE') !== 'ACTIVE') {
       throw new ForbiddenException({ error: 'เฉพาะ HR เท่านั้นที่จัดการพนักงานได้' });
     }

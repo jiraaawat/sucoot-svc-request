@@ -45,6 +45,21 @@ export class AuthController {
     return { token, employee: { id: emp.id, name: emp.name, role: emp.role, department: emp.department } };
   }
 
+  @Get('me-from-line')
+  async meFromLine(@Req() req: any) {
+    const lineUserId = String(req.headers['x-line-user-id'] ?? req.headers['x-line-userid'] ?? '');
+    if (!lineUserId) {
+      throw new NotFoundException({ error: 'ไม่ได้ส่ง x-line-user-id จาก LIFF' });
+    }
+    const emp = await this.auth.employeeByLineId(lineUserId);
+    if (!emp) {
+      throw new NotFoundException({
+        error: 'บัญชี LINE นี้ยังไม่ได้เชื่อมกับพนักงาน — เปิดผ่าน LIFF ในแอปพนักงานเพื่อเชื่อมก่อน',
+      });
+    }
+    return { employeeId: emp.id, role: emp.role, name: emp.name };
+  }
+
   /** route เดียวที่บังคับ Bearer token (contract เดิม) */
   @UseGuards(AuthGuard)
   @Get('me')

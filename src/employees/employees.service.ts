@@ -85,7 +85,7 @@ export class EmployeesService {
     return this.toResponse(created);
   }
 
-  async update(id: string, b: UpdateEmployeeDto, actor: Employee) {
+  async update(id: string, b: Partial<CreateEmployeeDto>, actor: Employee) {
     const emp = await this.db.findEmployee(id);
     if (!emp) throw new NotFoundException({ error: 'ไม่พบพนักงาน' });
     const body = b ?? {};
